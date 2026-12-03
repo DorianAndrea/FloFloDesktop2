@@ -1,15 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { FaBars, FaTimes } from "react-icons/fa";
 
 import { useFloFlo } from "../context/FloFloContext";
 import { useSelectedChild } from "../context/SelectedChildContext";
-
-import {
-  getMyAchievementCount,
-  getChildAchievementCount,
-} from "../services/achievementService";
-
 import NavbarIcon from "./NavbarIcon";
 
 import { getNavbarTheme } from "../config/navbarThemes";
@@ -21,6 +15,7 @@ import {
 
 import felixLogo from "../assets/webp/felix_cara_sonriendo.webp";
 import { clearFloFloCache } from "../utils/cache";
+import { useRewards } from "../context/RewardContext";
 
 const relationshipLabels = {
   primary_caregiver: "Cuidador/a principal",
@@ -49,10 +44,6 @@ const caregiverKeys = [
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
-
-  const [achievementResult, setAchievementResult] =
-    useState(null);
-
   const {
     user,
     logout,
@@ -70,6 +61,8 @@ const Navbar = () => {
     selectedRelationshipKey,
     selectedAccessProfile,
   } = useSelectedChild();
+
+  const { achievementCount: sharedAchievementCount } = useRewards();
 
   /*
     IDENTIFICACIÓN DEL PERFIL

@@ -83,6 +83,15 @@ const formatPercentage = (value) =>
  * su identidad individual.
  */
 
+const independenceLabel = (item) => {
+  if (item.independent_percentage !== null) {
+    return formatPercentage(item.independent_percentage);
+  }
+  if (item.total_records > 0) return "Sin apoyo reconocido";
+  if (item.configured_steps === 0) return "Sin acciones configuradas";
+  return "Sin acciones completadas";
+};
+
 const groupExperiences = (routines) => {
   const groups = new Map();
 
@@ -102,6 +111,7 @@ const groupExperiences = (routines) => {
         implementations: 0,
         active_implementations: 0,
         completed_routines: 0,
+        configured_steps: 0,
 
         total_records: 0,
         documented_records: 0,
@@ -120,6 +130,7 @@ const groupExperiences = (routines) => {
     const group = groups.get(key);
 
     group.implementations += 1;
+    group.configured_steps += Number(routine.configured_steps || 0);
 
     if (routine.is_active) {
       group.active_implementations += 1;
@@ -308,9 +319,7 @@ const ExperienceTooltip = ({
           className="text-xl font-bold
             text-[#28694F]"
         >
-          {formatPercentage(
-            item.independent_percentage
-          )}
+          {independenceLabel(item)}
         </p>
 
         <p className="text-xs text-[#28694F]">
@@ -345,6 +354,7 @@ const RoutineExperienceChart = ({
   routines = [],
   selectedGroupKey,
   onSelectExperience,
+  view = "all",
 }) => {
   const [statusFilter, setStatusFilter] =
     useState("all");
@@ -409,6 +419,12 @@ const RoutineExperienceChart = ({
     0,
     visibleCount
   );
+
+  const completedExperiences = filteredExperiences
+    .filter((item) => item.completed_routines > 0)
+    .sort((a, b) => b.completed_routines - a.completed_routines ||
+      a.name.localeCompare(b.name, "es"));
+  const completedChartData = completedExperiences.slice(0, visibleCount);
 
   const summary = experiences.reduce(
     (total, experience) => ({
@@ -645,6 +661,44 @@ const RoutineExperienceChart = ({
         al filtro de estado de las rutinas.
       </p>
 
+      {view !== "detail" && (
+        <>
+          <div>
+            <h3 className="text-lg font-bold text-[#4B367C]">
+              Rutinas completadas por experiencia
+            </h3>
+            <p className="text-sm text-[#6B5B92] mt-1">
+              Incluye realizaciones completas con o sin acciones configuradas.
+            </p>
+          </div>
+          {completedChartData.length > 0 ? (
+            <div className="overflow-x-auto">
+              <div className="min-w-[650px]" style={{ height: Math.max(240, completedChartData.length * 45 + 60) }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={completedChartData} layout="vertical"
+                    margin={{ top: 10, right: 25, left: 15, bottom: 10 }} barSize={25}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E8E0F4" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} tick={{ fill: "#79699B", fontSize: 12 }} />
+                    <YAxis type="category" dataKey="chart_label" width={235} interval={0}
+                      tick={{ fill: "#4B367C", fontSize: 12 }} />
+                    <Tooltip isAnimationActive={false} />
+                    <Bar dataKey="completed_routines" name="Rutinas completadas" fill="#AC96E0"
+                      isAnimationActive={false} onClick={(entry) => {
+                        if (entry?.payload) handleSelection(entry.payload);
+                      }} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          ) : (
+            <p className="bg-[#F7F3FC] rounded-xl p-7 text-center text-sm text-[#6B5B92]">
+              No existen rutinas completadas para los filtros seleccionados.
+            </p>
+          )}
+          <p className="text-xs text-[#79699B]">
+            Mostrando {completedChartData.length} de {completedExperiences.length} experiencias con rutinas completadas.
+          </p>
+
       {/* GRÁFICO COMPARATIVO */}
 
       <div>
@@ -652,13 +706,13 @@ const RoutineExperienceChart = ({
           className="text-lg font-bold
             text-[#4B367C]"
         >
-          Acciones completadas por experiencia
+          Apoyos registrados por experiencia
         </h3>
 
         <p className="text-sm text-[#6B5B92] mt-1">
-          Cada barra muestra cuántas acciones
-          se han registrado y qué niveles de
-          apoyo se utilizaron.
+          Cada segmento muestra los registros de un nivel de apoyo.
+          Una acción puede incluir varios apoyos, por lo que la suma
+          de segmentos puede superar el número de acciones completadas.
         </p>
       </div>
 
@@ -771,6 +825,11 @@ const RoutineExperienceChart = ({
         con acciones registradas.
       </p>
 
+        </>
+      )}
+
+      {view !== "charts" && (
+        <>
       {/* TABLA DETALLADA */}
 
       <div>
@@ -898,9 +957,7 @@ const RoutineExperienceChart = ({
                     </td>
 
                     <td className="p-3">
-                      {formatPercentage(
-                        experience.independent_percentage
-                      )}
+                      {independenceLabel(experience)}
                     </td>
                   </tr>
                 )
@@ -922,6 +979,9 @@ const RoutineExperienceChart = ({
           </table>
         </div>
       </div>
+
+        </>
+      )}
 
       {/* EXPLICACIÓN */}
 

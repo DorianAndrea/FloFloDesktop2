@@ -71,7 +71,12 @@ const RoutineExperienceBuilder = ({
     removeStep,
     resetDraft,
     toRoutinePayload,
-  } = useExperienceDraft(null);
+  } = useExperienceDraft(null, {
+    allowEmptySteps:
+      Boolean(editingRoutine?.id) &&
+      Array.isArray(editingRoutine?.steps) &&
+      editingRoutine.steps.length === 0,
+  });
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -159,6 +164,7 @@ const RoutineExperienceBuilder = ({
         learningContext: selectedContext,
 
         steps: rawSteps.map((step, index) => ({
+          id: step.id,
           clientId:
             step.clientId ||
             `routine-${editingRoutine.id}-step-${step.id || index + 1}`,
@@ -391,7 +397,7 @@ const RoutineExperienceBuilder = ({
        * de los pasos existentes.
        */
       const stepsPayload = draft.steps.map((step, index) => ({
-        ...(step.id
+        ...(editingRoutine?.id && step.id
           ? {
               id: Number(step.id),
             }
@@ -554,6 +560,7 @@ const RoutineExperienceBuilder = ({
         onDragEnd={handleDragEnd}
       >
         <ExperienceBuilder
+          isEditing={Boolean(editingRoutine?.id)}
           draft={draft}
           validation={validation}
           learningContexts={learningContexts}

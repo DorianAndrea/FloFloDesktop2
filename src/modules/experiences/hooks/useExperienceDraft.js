@@ -5,9 +5,7 @@ const createClientId = () => {
     return crypto.randomUUID();
   }
 
-  return `step-${Date.now()}-${Math.random()
-    .toString(16)
-    .slice(2)}`;
+  return `step-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 };
 
 const normalizeStepPositions = (steps) => {
@@ -35,18 +33,17 @@ const createEmptyDraft = () => ({
   steps: [],
 });
 
-const useExperienceDraft = (initialDraft = null) => {
+const useExperienceDraft = (
+  initialDraft = null,
+  { allowEmptySteps = false } = {},
+) => {
   const [draft, setDraft] = useState(() =>
     initialDraft
       ? {
           ...createEmptyDraft(),
           ...initialDraft,
-          days_of_week: [
-            ...(initialDraft.days_of_week || []),
-          ],
-          steps: normalizeStepPositions(
-            initialDraft.steps || [],
-          ),
+          days_of_week: [...(initialDraft.days_of_week || [])],
+          steps: normalizeStepPositions(initialDraft.steps || []),
         }
       : createEmptyDraft(),
   );
@@ -69,9 +66,7 @@ const useExperienceDraft = (initialDraft = null) => {
   const toggleDay = useCallback((dayKey) => {
     setDraft((current) => {
       const selectedDays = current.days_of_week.includes(dayKey)
-        ? current.days_of_week.filter(
-            (day) => day !== dayKey,
-          )
+        ? current.days_of_week.filter((day) => day !== dayKey)
         : [...current.days_of_week, dayKey];
 
       return {
@@ -90,8 +85,7 @@ const useExperienceDraft = (initialDraft = null) => {
           title: step.title || "",
           description: step.description || "",
           icon: step.icon || "✨",
-          estimated_minutes:
-            step.estimated_minutes || null,
+          estimated_minutes: step.estimated_minutes || null,
           is_optional: Boolean(step.is_optional),
           ...step,
         },
@@ -122,49 +116,40 @@ const useExperienceDraft = (initialDraft = null) => {
     setDraft((current) => ({
       ...current,
       steps: normalizeStepPositions(
-        current.steps.filter(
-          (step) => step.clientId !== clientId,
-        ),
+        current.steps.filter((step) => step.clientId !== clientId),
       ),
     }));
   }, []);
 
-  const reorderSteps = useCallback(
-    (activeClientId, overClientId) => {
-      if (
-        !activeClientId ||
-        !overClientId ||
-        activeClientId === overClientId
-      ) {
-        return;
+  const reorderSteps = useCallback((activeClientId, overClientId) => {
+    if (!activeClientId || !overClientId || activeClientId === overClientId) {
+      return;
+    }
+
+    setDraft((current) => {
+      const oldIndex = current.steps.findIndex(
+        (step) => step.clientId === activeClientId,
+      );
+
+      const newIndex = current.steps.findIndex(
+        (step) => step.clientId === overClientId,
+      );
+
+      if (oldIndex < 0 || newIndex < 0) {
+        return current;
       }
 
-      setDraft((current) => {
-        const oldIndex = current.steps.findIndex(
-          (step) => step.clientId === activeClientId,
-        );
+      const nextSteps = [...current.steps];
+      const [movedStep] = nextSteps.splice(oldIndex, 1);
 
-        const newIndex = current.steps.findIndex(
-          (step) => step.clientId === overClientId,
-        );
+      nextSteps.splice(newIndex, 0, movedStep);
 
-        if (oldIndex < 0 || newIndex < 0) {
-          return current;
-        }
-
-        const nextSteps = [...current.steps];
-        const [movedStep] = nextSteps.splice(oldIndex, 1);
-
-        nextSteps.splice(newIndex, 0, movedStep);
-
-        return {
-          ...current,
-          steps: normalizeStepPositions(nextSteps),
-        };
-      });
-    },
-    [],
-  );
+      return {
+        ...current,
+        steps: normalizeStepPositions(nextSteps),
+      };
+    });
+  }, []);
 
   const resetDraft = useCallback((nextDraft = null) => {
     setDraft(
@@ -172,12 +157,8 @@ const useExperienceDraft = (initialDraft = null) => {
         ? {
             ...createEmptyDraft(),
             ...nextDraft,
-            days_of_week: [
-              ...(nextDraft.days_of_week || []),
-            ],
-            steps: normalizeStepPositions(
-              nextDraft.steps || [],
-            ),
+            days_of_week: [...(nextDraft.days_of_week || [])],
+            steps: normalizeStepPositions(nextDraft.steps || []),
           }
         : createEmptyDraft(),
     );
@@ -191,31 +172,26 @@ const useExperienceDraft = (initialDraft = null) => {
     }
 
     if (!draft.learning_context_id) {
-      errors.learning_context_id =
-        "Selecciona un contexto de aprendizaje.";
+      errors.learning_context_id = "Selecciona un contexto de aprendizaje.";
     }
 
     if (!draft.start_time || !draft.end_time) {
       errors.schedule = "Selecciona un horario.";
     } else if (draft.end_time <= draft.start_time) {
-      errors.schedule =
-        "La hora de término debe ser posterior.";
+      errors.schedule = "La hora de término debe ser posterior.";
     }
 
     if (draft.days_of_week.length === 0) {
-      errors.days_of_week =
-        "Selecciona al menos un día.";
+      errors.days_of_week = "Selecciona al menos un día.";
     }
 
-    if (draft.steps.length === 0) {
-      errors.steps =
-        "Agrega al menos un paso a la experiencia.";
+    if (!allowEmptySteps && draft.steps.length === 0) {
+      errors.steps = "Agrega al menos un paso a la experiencia.";
     }
 
     draft.steps.forEach((step) => {
       if (!String(step.title || "").trim()) {
-        errors.steps =
-          "Todos los pasos deben tener un nombre.";
+        errors.steps = "Todos los pasos deben tener un nombre.";
       }
     });
 
@@ -223,7 +199,7 @@ const useExperienceDraft = (initialDraft = null) => {
       errors,
       isValid: Object.keys(errors).length === 0,
     };
-  }, [draft]);
+  }, [draft, allowEmptySteps]);
 
   const toRoutinePayload = useCallback(() => {
     return {
@@ -232,17 +208,14 @@ const useExperienceDraft = (initialDraft = null) => {
       start_time: draft.start_time,
       end_time: draft.end_time,
       days_of_week: draft.days_of_week,
-      learning_context_id:
-        draft.learning_context_id,
+      learning_context_id: draft.learning_context_id,
 
       steps: draft.steps.map((step, index) => ({
         title: step.title.trim(),
-        description:
-          String(step.description || "").trim(),
+        description: String(step.description || "").trim(),
         icon: step.icon || "✨",
         position: index + 1,
-        estimated_minutes:
-          step.estimated_minutes || null,
+        estimated_minutes: step.estimated_minutes || null,
         is_optional: Boolean(step.is_optional),
       })),
     };

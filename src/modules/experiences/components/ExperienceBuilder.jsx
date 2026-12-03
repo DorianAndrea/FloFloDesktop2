@@ -14,6 +14,7 @@ const DAYS = [
 ];
 
 const ExperienceBuilder = ({
+  isEditing = false,
   draft,
   validation,
 
@@ -34,7 +35,9 @@ const ExperienceBuilder = ({
     <section className="rounded-[2.5rem] bg-white p-6 shadow-xl md:p-8">
       <header className="border-b border-[#EEE7FA] pb-6">
         <p className="text-sm font-extrabold uppercase tracking-[0.2em] text-[#9B7BE8]">
-          Experience Builder
+          {isEditing
+            ? "Experience Builder · Modo edición"
+            : "Experience Builder"}
         </p>
 
         <div className="mt-4 flex items-start gap-4">
@@ -47,7 +50,15 @@ const ExperienceBuilder = ({
           </button>
 
           <div className="min-w-0 flex-1">
+            <label
+              htmlFor="experience-name"
+              className="mb-2 block text-sm font-bold text-[#756596]"
+            >
+              Nombre de la experiencia
+            </label>
+
             <input
+              id="experience-name"
               type="text"
               value={draft.name}
               onChange={(event) =>
@@ -56,7 +67,7 @@ const ExperienceBuilder = ({
                 })
               }
               placeholder="Nombre de la experiencia"
-              className="w-full border-none bg-transparent text-3xl font-extrabold text-[#4B367C] outline-none placeholder:text-[#C3B6DF]"
+              className="w-full rounded-2xl border-2 border-[#DCCCF8] bg-[#FAF8FF] px-4 py-3 text-2xl font-extrabold text-[#4B367C] outline-none transition focus:border-[#9B7BE8] focus:bg-white"
             />
 
             <textarea

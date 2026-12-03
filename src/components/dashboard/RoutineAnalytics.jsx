@@ -1,25 +1,18 @@
 import { useEffect, useState } from "react";
 
-import {
-  FaInfoCircle,
-  FaSyncAlt,
-  FaCalendarAlt,
-} from "react-icons/fa";
+import { FaInfoCircle, FaSyncAlt, FaCalendarAlt } from "react-icons/fa";
 
-import {
-  getChildRoutineAnalytics,
-} from "../../services/dashboardService";
+import { getChildRoutineAnalytics } from "../../services/dashboardService";
 
 import RoutineExperienceChart from "./RoutineExperienceChart";
+import { Link } from "react-router-dom";
 
-const RoutineAnalytics = ({ childId, actorUserId }) => {
+const RoutineAnalytics = ({ childId, actorUserId, view = "full" }) => {
   const [result, setResult] = useState(null);
 
-  const [selectedGroupKey, setSelectedGroupKey] =
-    useState(null);
+  const [selectedGroupKey, setSelectedGroupKey] = useState(null);
 
-  const [refreshKey, setRefreshKey] =
-    useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,8 +24,7 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
 
     const loadAnalytics = async () => {
       try {
-        const data =
-          await getChildRoutineAnalytics(childId);
+        const data = await getChildRoutineAnalytics(childId);
 
         if (cancelled) return;
 
@@ -40,9 +32,7 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
           Number(data?.child_id) !== Number(childId) ||
           !Array.isArray(data?.routines)
         ) {
-          throw new Error(
-            "Respuesta de rutinas incorrecta"
-          );
+          throw new Error("Respuesta de rutinas incorrecta");
         }
 
         setResult({
@@ -98,15 +88,11 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
    */
 
   const selectedRoutines = routines.filter(
-    (routine) =>
-      routine.experience_group_key ===
-      selectedGroupKey
+    (routine) => routine.experience_group_key === selectedGroupKey,
   );
 
   const formatTime = (time) =>
-    typeof time === "string"
-      ? time.slice(0, 5)
-      : "Sin horario";
+    typeof time === "string" ? time.slice(0, 5) : "Sin horario";
 
   if (!currentResult) {
     return (
@@ -120,9 +106,7 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
             text-[#7955B8] mx-auto mb-3"
         />
 
-        <p className="text-[#6B5B92]">
-          Cargando análisis de rutinas...
-        </p>
+        <p className="text-[#6B5B92]">Cargando análisis de rutinas...</p>
       </div>
     );
   }
@@ -139,15 +123,11 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
             mx-auto mb-3"
         />
 
-        <p className="text-[#4B367C]">
-          {currentResult.error}
-        </p>
+        <p className="text-[#4B367C]">{currentResult.error}</p>
 
         <button
           type="button"
-          onClick={() =>
-            setRefreshKey((value) => value + 1)
-          }
+          onClick={() => setRefreshKey((value) => value + 1)}
           className="mt-4 px-5 py-2
             rounded-xl bg-[#E8DDFF]
             text-[#7955B8] font-semibold"
@@ -160,18 +140,34 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
 
   return (
     <div className="space-y-6">
-
       {/* GRÁFICO PRINCIPAL */}
 
       <RoutineExperienceChart
         routines={routines}
         selectedGroupKey={selectedGroupKey}
         onSelectExperience={setSelectedGroupKey}
+        view={view}
       />
+
+      {view === "summary" && (
+        <div className="flex justify-center">
+          <Link
+            to={`/dashboard/children/${childId}/routines`}
+            className="inline-flex items-center justify-center
+        gap-3 rounded-full bg-[#9B7BE8]
+        hover:bg-[#8B6FD6] px-8 py-4
+        text-white font-bold transition shadow-sm"
+          >
+            <FaCalendarAlt />
+            Ver detalle de las experiencias
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      )}
 
       {/* EXPERIENCIA SELECCIONADA */}
 
-      {selectedRoutines.length > 0 && (
+      {view !== "summary" && selectedRoutines.length > 0 && (
         <section
           className="bg-white rounded-3xl
             border border-[#E3D9FF]
@@ -183,9 +179,7 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
                 bg-[#DDF2E7] flex items-center
                 justify-center shrink-0"
             >
-              <FaCalendarAlt
-                className="text-2xl text-[#28694F]"
-              />
+              <FaCalendarAlt className="text-2xl text-[#28694F]" />
             </div>
 
             <div>
@@ -197,9 +191,8 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
               </h2>
 
               <p className="text-sm text-[#6B5B92]">
-                Historial completo de implementaciones
-                de esta experiencia, independientemente
-                del filtro del gráfico superior.
+                Historial completo de implementaciones de esta experiencia,
+                independientemente del filtro del gráfico superior.
               </p>
             </div>
           </div>
@@ -237,9 +230,7 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
                           : "bg-gray-200 text-gray-600"
                       }`}
                   >
-                    {routine.is_active
-                      ? "Activa"
-                      : "Inactiva"}
+                    {routine.is_active ? "Activa" : "Inactiva"}
                   </span>
                 </div>
 
@@ -279,8 +270,7 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
                       className="text-xl font-bold
                         text-[#28694F]"
                     >
-                      {routine.support_distribution
-                        ?.independent ?? 0}
+                      {routine.support_distribution?.independent ?? 0}
                     </p>
 
                     <p className="text-xs text-[#6B5B92]">
@@ -306,7 +296,6 @@ const RoutineAnalytics = ({ childId, actorUserId }) => {
           </div>
         </section>
       )}
-
     </div>
   );
 };

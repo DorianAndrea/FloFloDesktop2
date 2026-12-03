@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   createPlace,
-  createPlaceStep,
+  replacePlaceSteps,
   createChildPlace,
-  createChildPlaceStep,
+  replaceChildPlaceSteps,
 } from "../services/placeService";
 import { generatePlaceSteps } from "../services/aiService";
 import { useFloFlo } from "../context/FloFloContext";
@@ -317,18 +317,10 @@ const CrearLugar = () => {
         throw new Error("No se pudo obtener el ID del lugar creado.");
       }
 
-      for (let i = 0; i < pasosValidos.length; i += 1) {
-        const stepPayload = {
-          step_order: i + 1,
-          title: `Paso ${i + 1}`,
-          description: pasosValidos[i],
-        };
-
-        if (isSupportMode) {
-          await createChildPlaceStep(selectedChildId, placeId, stepPayload);
-        } else {
-          await createPlaceStep(placeId, stepPayload);
-        }
+      if (isSupportMode) {
+        await replaceChildPlaceSteps(selectedChildId, placeId, pasosValidos);
+      } else {
+        await replacePlaceSteps(placeId, pasosValidos);
       }
 
       showFeedback({
@@ -531,9 +523,7 @@ const CrearLugar = () => {
                   <div key={`step-${index}`} className="flex gap-3">
                     <input
                       value={step}
-                      onChange={(e) =>
-                        handleStepChange(index, e.target.value)
-                      }
+                      onChange={(e) => handleStepChange(index, e.target.value)}
                       placeholder={`Paso ${index + 1}`}
                       className="flex-1 rounded-2xl border-2 border-[#DCCCF8] p-4 focus:border-[#9B7BE8] focus:outline-none"
                     />
@@ -561,7 +551,7 @@ const CrearLugar = () => {
 
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || generandoIA}
               className="rounded-2xl bg-[#9B7BE8] py-4 font-bold text-white transition hover:bg-[#8B6FD6] disabled:cursor-not-allowed disabled:opacity-60 md:col-span-2"
             >
               {saving
