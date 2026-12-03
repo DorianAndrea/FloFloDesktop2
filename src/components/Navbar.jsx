@@ -123,7 +123,7 @@ const Navbar = () => {
   });
 
   /*
-    CONTADOR LIGERO DE LOGROS
+    CONTADOR COMPARTIDO DE LOGROS
   */
 
   const canLoadAchievements =
@@ -135,91 +135,10 @@ const Navbar = () => {
       caregiverKeys.includes(selectedAccessProfile)
     );
 
-  const achievementContextKey =
-    user?.id && canLoadAchievements
-      ? JSON.stringify([
-          user.id,
-          user.role,
-          isParent ? selectedChildId : "self",
-          isParent
-            ? selectedAccessProfile
-            : "child",
-        ])
-      : null;
-
   const achievementCount =
-    achievementContextKey &&
-    achievementResult?.contextKey ===
-      achievementContextKey
-      ? achievementResult.count
+    canLoadAchievements
+      ? sharedAchievementCount ?? "—"
       : "—";
-
-  useEffect(() => {
-    let cancelled = false;
-
-    setAchievementResult(null);
-
-    if (!achievementContextKey) {
-      return;
-    }
-
-    const loadNavbarAchievements = async () => {
-      try {
-        const data = isParent
-          ? await getChildAchievementCount(
-              selectedChildId,
-            )
-          : await getMyAchievementCount();
-
-        if (cancelled) {
-          return;
-        }
-
-        if (
-          isParent &&
-          Number(data?.child_id) !==
-            Number(selectedChildId)
-        ) {
-          throw new Error(
-            "El contador pertenece a otro perfil infantil",
-          );
-        }
-
-        if (
-          !Number.isInteger(data?.achievements) ||
-          data.achievements < 0
-        ) {
-          throw new Error(
-            "Contador de logros inválido",
-          );
-        }
-
-        setAchievementResult({
-          contextKey: achievementContextKey,
-          count: data.achievements,
-        });
-      } catch (error) {
-        if (!cancelled) {
-          console.error(
-            "Error cargando logros navbar:",
-            error,
-          );
-
-          setAchievementResult(null);
-        }
-      }
-    };
-
-    loadNavbarAchievements();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    achievementContextKey,
-    isParent,
-    selectedChildId,
-  ]);
 
   /*
     ACCIONES GENERALES
@@ -231,7 +150,6 @@ const Navbar = () => {
 
   const handleLogout = () => {
     clearFloFloCache();
-    setAchievementResult(null);
     closeMenus();
     logout();
   };
